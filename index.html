@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DApp Transaction</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #141e30, #243b55);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.5);
+    }
+
+    #butt, 
+    #tran-sec button {
+      background: #00c853;
+      color: #fff;
+      border: none;
+      padding: 12px 20px;
+      margin-top: 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      transition: 0.3s;
+    }
+
+    #butt:hover,
+    #tran-sec button:hover {
+      background: #00e676;
+      transform: scale(1.05);
+    }
+
+    #tran-sec {
+      display: none;
+      margin: 20px;
+      background: rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    }
+
+    label {
+      display: block;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      border-radius: 6px;
+      border: none;
+      outline: none;
+      font-size: 15px;
+    }
+
+    #res {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      color: #00e676;
+    }
+  </style>
+</head>
+<body>
+  <h1>Welcome.. Make transactions here</h1>
+  <button id="butt" onclick="connect()">Connect Metamask</button>
+
+  <div id="tran-sec">
+    <p id="bal">Balance:--</p>
+    <label for="inp">Enter address here</label>
+    <input type="text" id="inp">
+    <label for="inp1">Enter amt here (ETH)</label>
+    <input type="text" id="inp1">
+    <button type="submit" onclick="commit()">Commit Transaction</button>
+  </div>
+
+  <p id="res"></p>
+
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.4/dist/ethers.umd.min.js"></script>
+  <script>
+    let provider, signer,useradd;
+    async function updateBalance(){
+       if(!useradd)return;
+       const balancewei=await provider.getBalance(useradd);
+       const balanceeth=ethers.formatEther(balancewei);
+       document.getElementById("bal").innerText="balance:"+balanceeth+"ETH";
+    }
+    async function connect() {
+      if (window.ethereum) {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        useradd=signer.getAddress();
+        document.getElementById("butt").style.display = "none";
+        document.getElementById("tran-sec").style.display = "block";
+        await updateBalance();
+      } else {
+        alert("Please install MetaMask");
+      }
+    }
+
+    async function commit() {
+      try {
+        const address = document.getElementById("inp").value.trim();
+        const ethval = document.getElementById("inp1").value.trim();
+
+        if (!ethers.isAddress(address)) {
+          alert("Invalid address");
+          return;
+        }
+
+        await updateBalance();
+        
+        const tx = await signer.sendTransaction({
+          to: address,
+          value: ethers.parseEther(ethval)
+        });
+
+        document.getElementById("res").innerText = "Transaction sent! Hash: " + tx.hash;
+
+        await tx.wait();
+
+        await updateBalance();
+
+        document.getElementById("res").innerText = "Transaction Successful";
+      } catch (err) {
+        console.error(err);
+        document.getElementById("res").innerText = "Transaction Failed";
+      }
+    }
+  </script>
+</body>
+</html>
